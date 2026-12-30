@@ -15,7 +15,7 @@ header= {
 }
 
 
-HuaweiMemoBaseDir = r"E:\HuaweiMemo" # 按需修改这里， 作为下载的华为笔记的存放目录
+HuaweiMemoBaseDir = r"D:\HuaweiMemo" # 按需修改这里， 作为下载的华为笔记的存放目录
 check_content = False # 是否检查内容， 如果为 True， 则会检查列表接口获取的内容是否和内容接口获取的内容一致， 如果不一致，则跳过写入文件。 如果为 False，则不检查内容，直接写入文件。
 write_to_year_month_dir = True # 是否另外的按年月目录存放， 如果为 True，则会按年月目录存放， 如果为 False，则所有笔记都存放在 HuaweiMemoBaseDir 目录下，且仅有一个 HuaweiMemoAll.txt 文件，里面包含所有笔记的内容。  
 handle_attachment = False # 是否处理附件， 如果为 True，则会把有附件的笔记单独存放在 has_attachment 目录下，且每个笔记单独一个目录，里面包含 note.txt 文件，里面包含笔记的内容。 如果为 False，则不处理附件，所有笔记都存放在 HuaweiMemoBaseDir 目录下。

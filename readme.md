@@ -18,7 +18,7 @@ https://tempt.bj.bcebos.com/111.png?authorization=bce-auth-v1/808a52ca8aa547c6b0
 
 ### 增强
 兼容 newnote / note 两种类型的笔记
-每条笔记，都会存放两份， 一是在 HuaweiMemoAll.txt 中存放所有备忘录内容，另一份是按照笔记的创建时间的年月作为目录存放，文件名为备忘录标题，后缀为 .txt
+每条笔记，都会存放两份， 一是在 HuaweiMemoAll.txt 中存放所有备忘录笔记的内容，另一份是按照笔记的创建时间的年月作为目录存放，文件名为 创建时间戳 + 备忘录标题，后缀为 .txt
 
 
 ### 吐槽

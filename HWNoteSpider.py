@@ -4,8 +4,8 @@ import requests,json,html
 from lxml import etree
 import os, time
 
-list_url = "https://cloud.huawei.com/notepad/simplenote/query"
-content_url = "https://cloud.huawei.com/notepad/note/query"
+list_url = "https://cloud.huawei.com/notepad/simplenote/query" # 获取所有笔记的列表接口
+content_url = "https://cloud.huawei.com/notepad/note/query"    # 获取单条笔记的明细接口
 payload = json.dumps({
   "traceId": ""
 })
@@ -14,10 +14,23 @@ header= {
   'Content-Type': 'application/json'
 }
 
-HuaweiMemoBaseDir = r"e:\HuaweiMemo" # 按需修改这里， 作为下载的华为笔记的存放目录
+
+HuaweiMemoBaseDir = r"E:\HuaweiMemo" # 按需修改这里， 作为下载的华为笔记的存放目录
+check_content = False # 是否检查内容， 如果为 True， 则会检查列表接口获取的内容是否和内容接口获取的内容一致， 如果不一致，则跳过写入文件。 如果为 False，则不检查内容，直接写入文件。
+write_to_year_month_dir = True # 是否另外的按年月目录存放， 如果为 True，则会按年月目录存放， 如果为 False，则所有笔记都存放在 HuaweiMemoBaseDir 目录下，且仅有一个 HuaweiMemoAll.txt 文件，里面包含所有笔记的内容。  
+handle_attachment = True # 是否处理附件， 如果为 True，则会把有附件的笔记单独存放在 has_attachment 目录下，且每个笔记单独一个目录，里面包含 note.txt 文件，里面包含笔记的内容。 如果为 False，则不处理附件，所有笔记都存放在 HuaweiMemoBaseDir 目录下。
+
+HuaweiMemoListRaw = 'HuaweiMemoListRaw.json' # 华为笔记列表接口原始数据文件名
+HuaweiMemoAll = 'HuaweiMemoAll.txt' # 华为笔记列表接口原始数据, 处理后的存放文件的文件名
+write_title = True # 是否写入标题， 如果为 True，则会写入标题和内容， 如果为 False，则只写入内容。
+write_created_time = True # 是否在合并文本中写入笔记创建时间。
 
 #解析所有note目录json数据
 def getAllNote():
+    if not header.get('Cookie') or header.get('Cookie') == '修改这里':
+        print("请在代码中修改 header 中的 Cookie 值为你自己的 Cookie 值。")
+        exit(1)
+
     response = requests.request("POST", list_url, headers=header, data=payload)
     result = json.loads(response.text)
     result_json = result.get('rspInfo').get('noteList')
@@ -25,24 +38,21 @@ def getAllNote():
 
 
 if __name__ == '__main__':
-    dataFile = os.path.join(HuaweiMemoBaseDir, "dataFile.txt")
+    dataFile = os.path.join(HuaweiMemoBaseDir, "HuaweiMemoAll.txt")
     f = open(dataFile,"w+",encoding="utf8")
 
-
-    # 如果 HuaweiMemoAll.txt 文件存在，则读取文件内容，否则调用 getAllNote() 获取数据并写入文件
-    result_json_file = os.path.join(HuaweiMemoBaseDir, "HuaweiMemoAll.txt")
+    # 如果 HuaweiMemoListRaw.json 文件存在，则读取文件内容，否则调用 getAllNote() 获取数据并写入文件
+    result_json_file = os.path.join(HuaweiMemoBaseDir, HuaweiMemoListRaw)
     if os.path.exists(result_json_file):
-        print("HuaweiMemoAll.txt 文件存在，读取文件内容。")
+        print(f"{HuaweiMemoListRaw} 文件存在，读取文件内容。")
         with open(result_json_file, "r", encoding="utf8") as f_json:
             result_json = json.load(f_json)
     else:
         result_json = getAllNote()
         print(f"获取到 {len(result_json)} 条 note 数据。")
-
-    
     # print(result_json)
 
-    # write result_json to file : HuaweiMemoAll.txt
+    # 写入到本地json文件 : HuaweiMemoListRaw.json
     with open(result_json_file, "w+", encoding="utf8") as f_json:
         json.dump(result_json, f_json, ensure_ascii=False, indent=4)
 
@@ -55,7 +65,8 @@ if __name__ == '__main__':
         # if cnt % 10 == 0:
         #     break
         # print(json.loads(json.dumps(j.get('data'))))
-        f.writelines('\n笔记标题: ')
+        if write_title:
+            f.writelines('\n笔记标题: ')
 
         data = json.loads(j.get('data'))
         title = data.get('title')
@@ -78,8 +89,11 @@ if __name__ == '__main__':
             print(f"note {title} 没有标题，使用默认标题: {true_title}")
             continue
 
-        f.writelines(true_title)
-        f.writelines(f'\n创建时间: {time.strftime("%Y-%m-%d %H-%M-%S", created_time)}\n')
+        if write_title:
+            f.writelines(true_title)
+            
+        if write_created_time:
+            f.writelines(f'\n创建时间: {time.strftime("%Y-%m-%d %H-%M-%S", created_time)}\n')
 
         true_content = '\n'.join(title.split('\n')[1:])
         
@@ -87,7 +101,7 @@ if __name__ == '__main__':
         note_file_path = os.path.join(month_dir, str(created) + "___" + true_title + ".txt")
         # 如果 note_file_path 文件已经存在，则跳过写入文件
         
-        if not os.path.exists(note_file_path):
+        if write_to_year_month_dir and not os.path.exists(note_file_path):
             # print(f"note {true_title} 已经存在，跳过写入文件。")
             if true_content:
                 # 如果 true_title 包含特殊字符不能作为文件名的话， 那么 把 true_title 中的特殊字符替换为下划线
@@ -99,17 +113,16 @@ if __name__ == '__main__':
                 with open(note_file_path, "w+", encoding="utf8") as f_note:
                     f_note.writelines(true_content)
             else:
-                print(f"note {true_title} 没有内容， 或没有标题，直接写全部数据到文件。")
-                
+                print(f"note {true_title} 没有内容， 或没有标题，直接写全部数据到文件。")  # todo， 这里可能需要优化， 因为有些 note 可能没有内容， 但是有标题， 但是有些 note 可能没有标题， 但是有内容， 所以这里需要根据实际情况来判断。                
                 with open(note_file_path, "w+", encoding="utf8") as f_note:
                     f_note.writelines(title)
         else:
-            pass            
+            pass
             # print(f"note {true_title} 已经存在，跳过写入文件。")
 
         has_attachment = data.get('has_attachment')
         # 如果 has_attachment 为 1，则说明有附件， 则创建对应的附件目录， 并把当前 note 写入到那个目录
-        if has_attachment == 1:
+        if handle_attachment and has_attachment == 1:
             attachment_dir = os.path.join(HuaweiMemoBaseDir, "has_attachment", created_year_month, data.get('guid'))
             if not os.path.exists(attachment_dir):
                 os.makedirs(attachment_dir)
@@ -118,7 +131,9 @@ if __name__ == '__main__':
                 f_note.writelines('标题: \n')
                 f_note.writelines(data.get('title')+'\n内容:\n')
 
-
+        if not check_content:
+            f.writelines('笔记内容：\n' + true_content + '\n\n')
+            continue
 
         guid = data.get('guid')
         # print(guid)
@@ -154,7 +169,8 @@ if __name__ == '__main__':
             cc = json.loads(t).get('content')
             content_string = cc.get('html_content')
         except Exception as e:
-            print(f"note {true_title} 获取内容失败，跳过写入文件。请求返回： {contentData}; {guid}")
+            if contentData:
+                print(f"note {true_title} 获取内容失败，跳过写入文件。请求返回： {contentData}; {guid}")
             # 打印具体错误
             # print(f"错误信息: {e}")
             print(f"发生错误 -> 类型: {type(e).__name__}, 详情: {str(e)}")
